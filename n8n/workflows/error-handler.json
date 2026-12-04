@@ -1,0 +1,89 @@
+{
+  "name": "LendLoop – Error handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "c3000000-0000-4000-8000-000000000001",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds an operator alert from the Error Trigger payload.\n// Only workflow/execution metadata + the error message are kept; email addresses in the\n// message (e.g. SMTP 'recipient rejected') are redacted so no user PII leaves n8n.\nconst to = $env.ADMIN_ALERT_EMAIL;\nif (!to) throw new Error('ADMIN_ALERT_EMAIL is not set in the n8n environment');\n\nconst data = $input.first().json;\nconst exec = data.execution || {};\nconst trig = data.trigger || {};\nconst err = exec.error || trig.error || {};\nconst redact = (s) => String(s || 'unknown error')\n  .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, '[email]')\n  .replace(/[\\r\\n]+/g, ' ')\n  .slice(0, 500);\n\nconst summary = {\n  workflow: (data.workflow && data.workflow.name) || 'unknown workflow',\n  failedNode: exec.lastNodeExecuted || (err.node && err.node.name) || 'unknown node',\n  error: redact(err.message),\n  executionId: exec.id || 'n/a (trigger error)',\n  executionUrl: exec.url || '',\n  mode: exec.mode || trig.mode || '',\n  time: new Date().toISOString(),\n};\n\nconst text = [\n  'A LendLoop automation failed.',\n  '',\n  `Workflow:  ${summary.workflow}`,\n  `Node:      ${summary.failedNode}`,\n  `Error:     ${summary.error}`,\n  `Execution: ${summary.executionId}${summary.mode ? ` (${summary.mode})` : ''}`,\n  summary.executionUrl ? `Open:      ${summary.executionUrl}` : null,\n  `Time:      ${summary.time}`,\n].filter((l) => l !== null).join('\\n');\n\nreturn [{ json: { ...summary, to, subject: `[LendLoop] ${summary.workflow} failed at ${summary.failedNode}`.slice(0, 200), text } }];"
+      },
+      "id": "c3000000-0000-4000-8000-000000000002",
+      "name": "Build Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "LendLoop Alerts <alerts@lendloop.test>",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c3000000-0000-4000-8000-000000000003",
+      "name": "Send Alert Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "smtp": {
+          "name": "Mailtrap SMTP"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Build Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Alert Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "pinData": {},
+  "tags": []
+}

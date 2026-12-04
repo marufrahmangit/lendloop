@@ -8,6 +8,9 @@ services:
     restart: unless-stopped
     ports:
       - "5678:5678"
+    # Provides N8N_ENCRYPTION_KEY, LENDLOOP_WEBHOOK_SECRET, CONVEX_SITE_URL, GENERIC_TIMEZONE and
+    # ADMIN_ALERT_EMAIL (error-handler alert recipient). Not repeated under `environment:`, which
+    # would override these values.
     env_file:
       - ./n8n/.env
     environment:

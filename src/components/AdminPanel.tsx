@@ -12,7 +12,7 @@ const STATUSES: LoanStatus[] = ["pending", "approved", "declined", "returned", "
 const PAGE_SIZE = 20;
 const LISTING_COUNT_CAP = 100; // keep in sync with convex/admin.ts
 
-type Tab = "loans" | "users";
+type Tab = "loans" | "users" | "automation";
 
 export function AdminPanel() {
   const me = useQuery(api.users.me);
@@ -35,6 +35,7 @@ export function AdminPanel() {
           [
             ["loans", "All loans"],
             ["users", "Users"],
+            ["automation", "Automation"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -52,7 +53,7 @@ export function AdminPanel() {
           </button>
         ))}
       </div>
-      {tab === "loans" ? <AllLoans /> : <Users />}
+      {tab === "loans" ? <AllLoans /> : tab === "users" ? <Users /> : <Automation />}
     </>
   );
 }
@@ -186,5 +187,51 @@ function UserRow({
         </p>
       )}
     </li>
+  );
+}
+
+const KIND_LABEL = {
+  failed: "Failed",
+  request_notified: "Email sent",
+  reminder_sent: "Reminder sent",
+} as const;
+
+function Automation() {
+  const events = useQuery(api.admin.listAutomationEvents);
+  if (events === undefined) return <ListSkeleton />;
+  if (events.length === 0) return <EmptyState title="No automation activity yet" />;
+  return (
+    <ul className="space-y-3">
+      {events.map((e) => {
+        const failed = e.kind === "failed";
+        return (
+          <li
+            key={e._id}
+            className={`rounded-lg border p-4 ${failed ? "border-red-200 bg-red-50" : "border-neutral-200"}`}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="truncate font-medium">{e.toolName}</p>
+                {e.detail && (
+                  <p className={`mt-1 text-sm ${failed ? "text-red-700" : "text-neutral-700"}`}>{e.detail}</p>
+                )}
+                <p className="mt-0.5 text-xs text-neutral-500">
+                  <time dateTime={new Date(e.createdAt).toISOString()}>
+                    {new Date(e.createdAt).toLocaleString()}
+                  </time>
+                </p>
+              </div>
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                  failed ? "bg-red-100 text-red-800" : "bg-emerald-50 text-emerald-800"
+                }`}
+              >
+                {KIND_LABEL[e.kind]}
+              </span>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { mutation, query } from "./_generated/server";
 import { fail, requireAdmin } from "./lib/auth";
-import { loanStatus, role } from "./schema";
+import { automationKind, loanStatus, role } from "./schema";
 
 // Every function here starts with requireAdmin: the UI hiding these screens is cosmetic.
 
@@ -88,6 +88,52 @@ export const listUsers = query({
           role: u.role,
           trustedLender: u.trustedLender,
           listingCount: tools.length,
+        };
+      }),
+    );
+  },
+});
+
+const FAILED_EVENTS_LIMIT = 50;
+const RECENT_EVENTS_LIMIT = 100;
+
+/**
+ * Automation activity: recent failures first (so they can't scroll out of view behind
+ * successes), then recent successes. Each group newest first. No user contact data.
+ */
+export const listAutomationEvents = query({
+  args: {},
+  returns: v.array(
+    v.object({
+      _id: v.id("automationEvents"),
+      loanId: v.id("loans"),
+      toolName: v.string(),
+      kind: automationKind,
+      detail: v.union(v.string(), v.null()),
+      createdAt: v.number(),
+    }),
+  ),
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    const failed = await ctx.db
+      .query("automationEvents")
+      .withIndex("by_kind", (q) => q.eq("kind", "failed"))
+      .order("desc")
+      .take(FAILED_EVENTS_LIMIT);
+    const recent = await ctx.db.query("automationEvents").order("desc").take(RECENT_EVENTS_LIMIT);
+    const events = [...failed, ...recent.filter((e) => e.kind !== "failed")];
+
+    return await Promise.all(
+      events.map(async (e) => {
+        const loan = await ctx.db.get("loans", e.loanId);
+        const tool = loan ? await ctx.db.get("tools", loan.toolId) : null;
+        return {
+          _id: e._id,
+          loanId: e.loanId,
+          toolName: tool?.name ?? "Deleted tool",
+          kind: e.kind,
+          detail: e.detail ?? null,
+          createdAt: e.createdAt,
         };
       }),
     );

@@ -80,5 +80,6 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_loan", ["loanId"])
-    .index("by_key", ["idempotencyKey"]),
+    .index("by_key", ["idempotencyKey"])
+    .index("by_kind", ["kind"]),
 });
