@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } fro
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { CATEGORY_LABELS, CONDITION_LABELS, type Category } from "@/lib/categories";
-import { AvailabilityBadge, EmptyState, ListSkeleton } from "@/components/ui";
+import { AvailabilityBadge, EmptyState, ListSkeleton, TrustedBadge } from "@/components/ui";
 import { DAY_MS, dayToInput, inputToDay, utcToday } from "@/lib/dates";
 import { errorMessage } from "@/lib/errors";
 
@@ -25,6 +25,8 @@ export function ToolBrowser() {
     today === null ? "skip" : { today, ...(category && { category }) },
   );
   const [target, setTarget] = useState<Target | null>(null);
+  // Cosmetic only: tools.remove re-checks admin on the server.
+  const isAdmin = useQuery(api.users.me)?.role === "admin";
 
   return (
     <>
@@ -57,16 +59,20 @@ export function ToolBrowser() {
                 <p className="mt-2 text-sm break-words text-neutral-700">{tool.description}</p>
               )}
               <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-                <span className="text-xs text-neutral-500">
+                <span className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
                   {tool.isMine ? "Your listing" : `Lent by ${tool.ownerFirstName}`}
+                  {tool.ownerTrusted && <TrustedBadge />}
                 </span>
                 {!tool.isMine && (
-                  <button
-                    onClick={() => setTarget({ _id: tool._id, name: tool.name })}
-                    className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-700"
-                  >
-                    Request
-                  </button>
+                  <div className="flex gap-2">
+                    {isAdmin && <RemoveButton toolId={tool._id} name={tool.name} />}
+                    <button
+                      onClick={() => setTarget({ _id: tool._id, name: tool.name })}
+                      className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-700"
+                    >
+                      Request
+                    </button>
+                  </div>
                 )}
               </div>
             </li>
@@ -75,6 +81,41 @@ export function ToolBrowser() {
       )}
       {target && today !== null && (
         <RequestDialog key={target._id} tool={target} today={today} onClose={() => setTarget(null)} />
+      )}
+    </>
+  );
+}
+
+function RemoveButton({ toolId, name }: { toolId: Id<"tools">; name: string }) {
+  const remove = useMutation(api.tools.remove);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onClick() {
+    if (!window.confirm(`Remove “${name}”? Pending requests will be cancelled.`)) return;
+    setError(null);
+    setBusy(true);
+    try {
+      await remove({ toolId });
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <button
+        onClick={onClick}
+        disabled={busy}
+        className="rounded-md border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+      >
+        {busy ? "Removing…" : "Remove"}
+      </button>
+      {error && (
+        <p role="alert" className="basis-full text-xs text-red-700">
+          {error}
+        </p>
       )}
     </>
   );

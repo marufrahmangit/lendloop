@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { formatDay, formatRange } from "@/lib/dates";
-import { EmptyState, ListSkeleton, StatusBadge } from "@/components/ui";
+import { EmptyState, ListSkeleton, StatusBadge, TrustedBadge } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
 
 type Row = FunctionReturnType<typeof api.loans.myRequests>[number];
@@ -73,9 +73,12 @@ function RequestList({
             <div className="min-w-0">
               <p className="truncate font-medium">{row.toolName}</p>
               <p className="mt-1 text-sm text-neutral-700">{formatRange(row.startDate, row.endDate)}</p>
-              <p className="mt-0.5 text-xs text-neutral-500">
-                {partyLabel}: {row.otherPartyName}
-                {row.returnedAt !== null && ` · returned ${formatDay(row.returnedAt)}`}
+              <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
+                <span>
+                  {partyLabel}: {row.otherPartyName}
+                </span>
+                {partyLabel === "Lender" && row.otherPartyTrusted && <TrustedBadge />}
+                {row.returnedAt !== null && <span>· returned {formatDay(row.returnedAt)}</span>}
               </p>
             </div>
             <StatusBadge status={row.status} />

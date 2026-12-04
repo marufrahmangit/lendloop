@@ -67,6 +67,7 @@ export const listForBorrowing = query({
       condition,
       description: v.string(),
       ownerFirstName: v.string(),
+      ownerTrusted: v.boolean(),
       isMine: v.boolean(),
       available: v.boolean(),
     }),
@@ -95,6 +96,7 @@ export const listForBorrowing = query({
           condition: tool.condition,
           description: tool.description,
           ownerFirstName: firstName(owner?.name),
+          ownerTrusted: owner?.trustedLender ?? false,
           isMine: tool.ownerId === user._id,
           available,
         };

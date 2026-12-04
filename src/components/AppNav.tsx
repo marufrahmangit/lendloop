@@ -15,11 +15,13 @@ const LINKS = [
 export function AppNav() {
   const pathname = usePathname();
   const pending = useQuery(api.loans.incomingPendingCount);
+  const isAdmin = useQuery(api.users.me)?.role === "admin"; // link visibility only; admin.* enforces
+  const links = isAdmin ? [...LINKS, { href: "/app/admin", label: "Admin" }] : LINKS;
 
   return (
     <nav aria-label="App" className="-mx-4 mb-8 overflow-x-auto border-b border-neutral-200 px-4">
       <ul className="flex gap-1">
-        {LINKS.map(({ href, label }) => {
+        {links.map(({ href, label }) => {
           const active = pathname === href;
           return (
             <li key={href}>

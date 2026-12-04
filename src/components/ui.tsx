@@ -34,6 +34,10 @@ export function StatusBadge({ status }: { status: LoanStatus }) {
   return <Badge tone={tone}>{label}</Badge>;
 }
 
+export function TrustedBadge() {
+  return <Badge tone="blue">Trusted Lender</Badge>;
+}
+
 export function AvailabilityBadge({ available }: { available: boolean }) {
   return <Badge tone={available ? "green" : "amber"}>{available ? "Available" : "On loan"}</Badge>;
 }
