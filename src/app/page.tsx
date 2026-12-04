@@ -1,5 +1,4 @@
-import { Show, SignInButton } from "@clerk/nextjs";
-import Link from "next/link";
+import { AuthCta } from "@/components/AuthCta";
 import { PublicToolGrid } from "@/components/PublicToolGrid";
 
 export default function Home() {
@@ -10,23 +9,7 @@ export default function Home() {
         <p className="mt-2 text-lg text-neutral-600">
           Borrow what you need. Lend what you don&apos;t.
         </p>
-        <div className="mt-6">
-          <Show when="signed-out">
-            <SignInButton mode="modal">
-              <button className="rounded-md bg-neutral-900 px-5 py-2.5 text-white hover:bg-neutral-700">
-                Sign in to lend or borrow
-              </button>
-            </SignInButton>
-          </Show>
-          <Show when="signed-in">
-            <Link
-              href="/app"
-              className="inline-block rounded-md bg-neutral-900 px-5 py-2.5 text-white hover:bg-neutral-700"
-            >
-              Go to app
-            </Link>
-          </Show>
-        </div>
+        <AuthCta />
       </section>
       <PublicToolGrid />
     </main>
