@@ -44,3 +44,12 @@ next-env.d.ts
 important_notes.txt
 # n8n local secrets
 n8n/.env
+
+# local-only agent/progress files
+CLAUDE.md
+AGENTS.md
+PROGRESS.md
+.claude/
+.agents/
+skills-lock.json
+important_notes.txt
