@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { EVENT_ID_HEADER, SIGNATURE_HEADER, TIMESTAMP_HEADER, nowSeconds, sign } from "./lib/hmac";
 import { loanStatus } from "./schema";
+import { automationKey } from "./automation";
 
 export const loanEventKind = v.union(
   v.literal("requested"),
@@ -80,7 +81,7 @@ async function recordFailure(ctx: ActionCtx, loanId: Id<"loans">, eventId: strin
   await ctx.runMutation(internal.automation.record, {
     loanId,
     kind: "failed",
-    idempotencyKey: `${eventId}:failed`,
+    idempotencyKey: automationKey(eventId, "failed"),
     detail: `Notification failed: ${detail}`,
   });
 }
@@ -116,6 +117,9 @@ async function post(url: string, secret: string, eventId: string, body: string):
  * Signs and POSTs the payload to n8n; retries with backoff via the scheduler.
  * The body is built once on attempt 1 and carried through retries, so the eventId
  * (n8n's idempotency key) and content are identical on every attempt.
+ * Timestamp + signature are regenerated per attempt (fresh for the 5-min window).
+ * Before each attempt, skips if n8n already wrote back "request_notified" for this
+ * eventId (e.g. email sent but the response timed out), so retries never double-send.
  * Never throws: failures end in an automationEvents "failed" row instead.
  */
 export const loanEvent = internalAction({
@@ -143,6 +147,14 @@ export const loanEvent = internalAction({
       }
       eventId = payload.eventId;
       body = JSON.stringify(payload);
+    }
+
+    const alreadySent = await ctx.runQuery(internal.automation.isRecorded, {
+      idempotencyKey: automationKey(eventId, "request_notified"),
+    });
+    if (alreadySent) {
+      console.log(`[notify] ${eventId} already delivered; skipping attempt ${attempt}`);
+      return null;
     }
 
     const url = process.env.N8N_WEBHOOK_URL;
