@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { fail, requireToolOwner, requireToolOwnerOrAdmin, requireUser } from "./lib/auth";
+import { fail, getCurrentUser, requireToolOwner, requireToolOwnerOrAdmin, requireUser } from "./lib/auth";
+import { isToolAvailable, utcDay } from "./lib/loans";
 import { category, condition } from "./schema";
 
 const NAME_MIN = 2;
@@ -42,6 +43,43 @@ export const listPublic = query({
   handler: async (ctx) => {
     const tools = await ctx.db.query("tools").order("desc").take(100);
     return tools.map(({ _id, name, category }) => ({ _id, name, category }));
+  },
+});
+
+/**
+ * Signed-in browse view: details + availability, still no owner identity.
+ * `today` is supplied by the client (queries must not read the clock); it only affects display —
+ * `loans.request` re-validates against the server clock.
+ */
+export const listForBorrowing = query({
+  args: { today: v.number() },
+  returns: v.array(
+    v.object({
+      _id: v.id("tools"),
+      name: v.string(),
+      category,
+      condition,
+      description: v.string(),
+      isMine: v.boolean(),
+      available: v.boolean(),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) return []; // signed out, or user row not synced yet
+    const today = utcDay(args.today);
+    const tools = await ctx.db.query("tools").order("desc").take(100);
+    return await Promise.all(
+      tools.map(async (tool) => ({
+        _id: tool._id,
+        name: tool.name,
+        category: tool.category,
+        condition: tool.condition,
+        description: tool.description,
+        isMine: tool.ownerId === user._id,
+        available: await isToolAvailable(ctx, tool._id, today),
+      })),
+    );
   },
 });
 
