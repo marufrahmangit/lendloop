@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { formatDay, formatRange } from "@/lib/dates";
-import { EmptyState, ListSkeleton, StatusBadge, TrustedBadge } from "@/components/ui";
+import { ActivityLine, EmptyState, ListSkeleton, StatusBadge, TrustedBadge } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
 
 type Row = FunctionReturnType<typeof api.loans.myRequests>[number];
@@ -83,6 +83,7 @@ function RequestList({
             </div>
             <StatusBadge status={row.status} />
           </div>
+          <ActivityLine events={row.activity} />
           {children(row)}
         </li>
       ))}

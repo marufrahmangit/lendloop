@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
+import { activityEvent, latestActivity } from "./lib/activity";
 import { fail, getCurrentUser, requireLoanParty, requireUser } from "./lib/auth";
 import { findApprovedOverlap, hasOwnPendingOverlap, utcDay, validateRange } from "./lib/loans";
 import type { LoanEventKind } from "./notify";
@@ -110,6 +111,7 @@ const requestRow = v.object({
   status: loanStatus,
   createdAt: v.number(),
   returnedAt: v.union(v.number(), v.null()),
+  activity: v.array(activityEvent),
 });
 
 async function toRow(ctx: QueryCtx, loan: Doc<"loans">, otherPartyId: Id<"users">) {
@@ -124,6 +126,7 @@ async function toRow(ctx: QueryCtx, loan: Doc<"loans">, otherPartyId: Id<"users"
     status: loan.status,
     createdAt: loan.createdAt,
     returnedAt: loan.returnedAt ?? null,
+    activity: await latestActivity(ctx, loan._id, false), // parties never see "failed"
   };
 }
 

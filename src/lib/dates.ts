@@ -36,3 +36,21 @@ export function formatRange(start: number, end: number): string {
   const days = Math.round((end - start) / DAY_MS) + 1;
   return `${RANGE_FORMAT.formatRange(start, end)} · ${days} ${days === 1 ? "day" : "days"}`;
 }
+
+const RELATIVE = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+
+/** "3 hours ago", "2 days ago", "just now". Past timestamps only; no deps. */
+export function relativeTime(ts: number, now: number = Date.now()): string {
+  const sec = Math.max(0, Math.round((now - ts) / 1000));
+  if (sec < 60) return "just now";
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [
+    ["minute", 60],
+    ["hour", 3600],
+    ["day", 86400],
+    ["month", 2592000],
+    ["year", 31536000],
+  ];
+  let [unit, size] = units[0];
+  for (const u of units) if (sec >= u[1]) [unit, size] = u;
+  return RELATIVE.format(-Math.floor(sec / size), unit);
+}

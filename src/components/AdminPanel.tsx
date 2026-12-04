@@ -6,7 +6,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { formatRange } from "@/lib/dates";
 import { errorMessage } from "@/lib/errors";
-import { EmptyState, ListSkeleton, StatusBadge, TrustedBadge, type LoanStatus } from "@/components/ui";
+import { ActivityLine, EmptyState, ListSkeleton, StatusBadge, TrustedBadge, type LoanStatus } from "@/components/ui";
 
 const STATUSES: LoanStatus[] = ["pending", "approved", "declined", "returned", "cancelled"];
 const PAGE_SIZE = 20;
@@ -101,6 +101,7 @@ function AllLoans() {
                 </div>
                 <StatusBadge status={loan.status} />
               </div>
+              <ActivityLine events={loan.activity} />
             </li>
           ))}
         </ul>

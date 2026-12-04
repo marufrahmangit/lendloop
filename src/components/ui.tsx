@@ -1,3 +1,4 @@
+import { relativeTime } from "@/lib/dates";
 import type { ReactNode } from "react";
 
 /** Shared presentational pieces so badges, empty and loading states look the same everywhere. */
@@ -72,5 +73,21 @@ export function PageTitle({ title, subtitle }: { title: string; subtitle?: strin
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       {subtitle && <p className="mt-1 text-sm text-neutral-500">{subtitle}</p>}
     </div>
+  );
+}
+
+const ACTIVITY_LABEL = {
+  request_notified: "Owner notified",
+  reminder_sent: "Reminder sent",
+  failed: "Automation failed",
+} as const;
+
+/** Muted one-liner, e.g. "Reminder sent 2 days ago · Owner notified 3 hours ago". */
+export function ActivityLine({ events }: { events: { kind: keyof typeof ACTIVITY_LABEL; createdAt: number }[] }) {
+  if (events.length === 0) return null;
+  return (
+    <p className="mt-2 text-xs text-neutral-400">
+      {events.map((e) => `${ACTIVITY_LABEL[e.kind]} ${relativeTime(e.createdAt)}`).join(" · ")}
+    </p>
   );
 }

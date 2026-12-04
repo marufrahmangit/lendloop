@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { mutation, query } from "./_generated/server";
+import { activityEvent, latestActivity } from "./lib/activity";
 import { fail, requireAdmin } from "./lib/auth";
 import { automationKind, loanStatus, role } from "./schema";
 
@@ -20,6 +21,7 @@ const adminLoanRow = v.object({
   status: loanStatus,
   createdAt: v.number(),
   returnedAt: v.union(v.number(), v.null()),
+  activity: v.array(activityEvent),
 });
 
 /** All loans, newest first (by end date when filtered by status). Paginated. */
@@ -52,6 +54,7 @@ export const listAllLoans = query({
           status: loan.status,
           createdAt: loan.createdAt,
           returnedAt: loan.returnedAt ?? null,
+          activity: await latestActivity(ctx, loan._id, true),
         };
       }),
     );

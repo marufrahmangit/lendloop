@@ -210,3 +210,25 @@ describe("overdue feed", () => {
     expect(unsigned.status).toBe(401);
   });
 });
+
+describe("loan activity", () => {
+  test("parties never receive failed events; admins do", async () => {
+    const { t, addUser } = setup();
+    const alice = await addUser("alice");
+    const bob = await addUser("bob");
+    const admin = await addUser("root", "admin");
+    const loanId = await seedLoan(t, alice.id, bob.id, utcDay(Date.now()) + DAY_MS);
+    await t.run(async (ctx) => {
+      const base = { loanId, detail: "secret internal error text" };
+      await ctx.db.insert("automationEvents", { ...base, kind: "request_notified", idempotencyKey: "k1", createdAt: 1 });
+      await ctx.db.insert("automationEvents", { ...base, kind: "failed", idempotencyKey: "k2", createdAt: 2 });
+    });
+    const mine = await bob.as.query(api.loans.myRequests, {});
+    const incoming = await alice.as.query(api.loans.incomingRequests, {});
+    for (const rows of [mine, incoming]) {
+      expect(rows[0].activity).toEqual([{ kind: "request_notified", createdAt: 1 }]);
+    }
+    const all = await admin.as.query(api.admin.listAllLoans, { paginationOpts: { numItems: 10, cursor: null } });
+    expect(all.page[0].activity.map((e) => e.kind).sort()).toEqual(["failed", "request_notified"]);
+  });
+});
