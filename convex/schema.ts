@@ -39,7 +39,9 @@ export default defineSchema({
     email: v.string(),
     role,
     trustedLender: v.boolean(),
-  }).index("by_token", ["tokenIdentifier"]),
+  })
+    .index("by_token", ["tokenIdentifier"])
+    .index("by_email", ["email"]),
 
   tools: defineTable({
     ownerId: v.id("users"),
