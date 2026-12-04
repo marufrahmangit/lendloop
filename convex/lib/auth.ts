@@ -2,7 +2,7 @@ import { ConvexError } from "convex/values";
 import type { QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 
-export type ErrorCode = "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND";
+export type ErrorCode = "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "INVALID" | "CONFLICT";
 
 export function fail(code: ErrorCode, message: string): never {
   throw new ConvexError({ code, message });
@@ -40,6 +40,20 @@ export async function requireToolOwner(
   const tool = await ctx.db.get(toolId);
   if (!tool) fail("NOT_FOUND", "Tool not found.");
   if (tool.ownerId !== user._id) fail("FORBIDDEN", "You do not own this tool.");
+  return { user, tool };
+}
+
+/** Owner may act; admin may act on any tool (used for moderation actions like removal). */
+export async function requireToolOwnerOrAdmin(
+  ctx: Ctx,
+  toolId: Id<"tools">,
+): Promise<{ user: Doc<"users">; tool: Doc<"tools"> }> {
+  const user = await requireUser(ctx);
+  const tool = await ctx.db.get(toolId);
+  if (!tool) fail("NOT_FOUND", "Tool not found.");
+  if (tool.ownerId !== user._id && user.role !== "admin") {
+    fail("FORBIDDEN", "You can only remove your own tools.");
+  }
   return { user, tool };
 }
 
