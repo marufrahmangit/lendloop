@@ -42,3 +42,5 @@ yarn-error.log*
 next-env.d.ts
 
 important_notes.txt
+# n8n local secrets
+n8n/.env

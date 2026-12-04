@@ -1,0 +1,29 @@
+# Local n8n for LendLoop. Secrets live in n8n/.env (gitignored); see n8n/.env.example.
+#   docker compose up -d                      # n8n on http://localhost:5678
+#   docker compose --profile tunnel up -d     # + cloudflared quick tunnel so Convex cloud can reach n8n
+#   docker compose logs cloudflared           # prints the https://*.trycloudflare.com URL
+services:
+  n8n:
+    image: n8nio/n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    env_file:
+      - ./n8n/.env
+    environment:
+      # Code nodes read LENDLOOP_WEBHOOK_SECRET via $env and use node:crypto for HMAC.
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - NODE_FUNCTION_ALLOW_BUILTIN=crypto
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  cloudflared:
+    image: cloudflare/cloudflared
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://n8n:5678
+    depends_on:
+      - n8n
+
+volumes:
+  n8n_data:

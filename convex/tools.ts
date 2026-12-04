@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { fail, getCurrentUser, requireToolOwner, requireToolOwnerOrAdmin, requireUser } from "./lib/auth";
 import { isToolAvailable, utcDay } from "./lib/loans";
 import { category, condition } from "./schema";
@@ -168,7 +169,7 @@ export const remove = mutation({
   args: { toolId: v.id("tools") },
   returns: v.null(),
   handler: async (ctx, { toolId }) => {
-    await requireToolOwnerOrAdmin(ctx, toolId);
+    const { tool } = await requireToolOwnerOrAdmin(ctx, toolId);
 
     const loans = ctx.db.query("loans").withIndex("by_tool", (q) => q.eq("toolId", toolId));
     const pending = [];
@@ -182,6 +183,12 @@ export const remove = mutation({
     const now = Date.now();
     for (const loanId of pending) {
       await ctx.db.patch("loans", loanId, { status: "cancelled", updatedAt: now });
+      // Tool row is gone by the time the action runs, so pass its name along.
+      await ctx.scheduler.runAfter(0, internal.notify.loanEvent, {
+        loanId,
+        event: "listing_removed",
+        toolNameFallback: tool.name,
+      });
     }
     await ctx.db.delete("tools", toolId);
     return null;
