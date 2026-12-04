@@ -68,6 +68,7 @@ export default defineSchema({
     .index("by_tool", ["toolId"])
     .index("by_borrower", ["borrowerId"])
     .index("by_owner", ["ownerId"])
+    .index("by_owner_and_status", ["ownerId", "status"])
     .index("by_status_endDate", ["status", "endDate"]),
 
   // Uniqueness of idempotencyKey is enforced in mutations (Convex has no unique indexes).

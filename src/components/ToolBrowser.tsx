@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { CATEGORY_LABELS, CONDITION_LABELS } from "@/lib/categories";
+import { CATEGORY_LABELS, CONDITION_LABELS, type Category } from "@/lib/categories";
+import { AvailabilityBadge, EmptyState, ListSkeleton } from "@/components/ui";
 import { DAY_MS, dayToInput, inputToDay, utcToday } from "@/lib/dates";
 import { errorMessage } from "@/lib/errors";
 
@@ -18,60 +19,99 @@ const noSubscribe = () => () => {};
 export function ToolBrowser() {
   // Clock is read on the client only (null during prerender); query is skipped until then.
   const today = useSyncExternalStore(noSubscribe, utcToday, () => null);
-  const tools = useQuery(api.tools.listForBorrowing, today === null ? "skip" : { today });
+  const [category, setCategory] = useState<Category | null>(null);
+  const tools = useQuery(
+    api.tools.listForBorrowing,
+    today === null ? "skip" : { today, ...(category && { category }) },
+  );
   const [target, setTarget] = useState<Target | null>(null);
-
-  if (tools === undefined || today === null) {
-    return <div className="h-24 animate-pulse rounded-lg bg-neutral-100" aria-busy="true" />;
-  }
-  if (tools.length === 0) {
-    return (
-      <p className="rounded-lg border border-dashed border-neutral-300 p-8 text-center text-neutral-500">
-        No tools listed yet.
-      </p>
-    );
-  }
 
   return (
     <>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {tools.map((tool) => (
-          <li key={tool._id} className="flex flex-col rounded-lg border border-neutral-200 p-4">
-            <div className="flex items-start justify-between gap-2">
-              <p className="min-w-0 truncate font-medium">{tool.name}</p>
-              <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
-                  tool.available ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"
-                }`}
-              >
-                {tool.available ? "Available" : "On loan"}
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs text-neutral-500">
-              {CATEGORY_LABELS[tool.category]} · {CONDITION_LABELS[tool.condition]}
-            </p>
-            {tool.description && (
-              <p className="mt-2 text-sm break-words text-neutral-700">{tool.description}</p>
-            )}
-            <div className="mt-auto pt-3">
-              {tool.isMine ? (
-                <span className="text-xs text-neutral-400">Your listing</span>
-              ) : (
-                <button
-                  onClick={() => setTarget({ _id: tool._id, name: tool.name })}
-                  className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-700"
-                >
-                  Request to borrow
-                </button>
+      <CategoryChips value={category} onChange={setCategory} />
+      {tools === undefined || today === null ? (
+        <ListSkeleton rows={4} grid />
+      ) : tools.length === 0 ? (
+        <EmptyState
+          title={
+            category ? `No ${CATEGORY_LABELS[category].toLowerCase()} tools yet` : "No tools listed yet"
+          }
+        >
+          <Link href="/app/listings" className="underline hover:text-neutral-900">
+            List one of yours
+          </Link>{" "}
+          to get things started.
+        </EmptyState>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {tools.map((tool) => (
+            <li key={tool._id} className="flex flex-col rounded-lg border border-neutral-200 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <p className="min-w-0 truncate font-medium">{tool.name}</p>
+                <AvailabilityBadge available={tool.available} />
+              </div>
+              <p className="mt-0.5 text-xs text-neutral-500">
+                {CATEGORY_LABELS[tool.category]} · {CONDITION_LABELS[tool.condition]} condition
+              </p>
+              {tool.description && (
+                <p className="mt-2 text-sm break-words text-neutral-700">{tool.description}</p>
               )}
-            </div>
-          </li>
-        ))}
-      </ul>
-      {target && (
+              <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+                <span className="text-xs text-neutral-500">
+                  {tool.isMine ? "Your listing" : `Lent by ${tool.ownerFirstName}`}
+                </span>
+                {!tool.isMine && (
+                  <button
+                    onClick={() => setTarget({ _id: tool._id, name: tool.name })}
+                    className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-700"
+                  >
+                    Request
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {target && today !== null && (
         <RequestDialog key={target._id} tool={target} today={today} onClose={() => setTarget(null)} />
       )}
     </>
+  );
+}
+
+function CategoryChips({
+  value,
+  onChange,
+}: {
+  value: Category | null;
+  onChange: (value: Category | null) => void;
+}) {
+  const options: [Category | null, string][] = [
+    [null, "All"],
+    ...(Object.entries(CATEGORY_LABELS) as [Category, string][]),
+  ];
+  return (
+    <div role="group" aria-label="Filter by category" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1">
+      {options.map(([key, label]) => {
+        const active = value === key;
+        return (
+          <button
+            key={key ?? "all"}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(key)}
+            className={`shrink-0 rounded-full border px-3 py-1 text-sm whitespace-nowrap ${
+              active
+                ? "border-neutral-900 bg-neutral-900 text-white"
+                : "border-neutral-300 text-neutral-700 hover:bg-neutral-50"
+            }`}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -125,7 +165,7 @@ function RequestDialog({
         <h2 className="font-medium">Borrow “{tool.name}”</h2>
         {sent ? (
           <p className="text-sm text-neutral-700">
-            Request sent. Track it under <Link href="/app/requests" className="underline">Requests</Link>.
+            Request sent. Track it under <Link href="/app/requests" className="underline">My requests</Link>.
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-3">

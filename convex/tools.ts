@@ -8,6 +8,7 @@ const NAME_MIN = 2;
 const NAME_MAX = 60;
 const DESCRIPTION_MAX = 300;
 const MY_TOOLS_LIMIT = 200;
+const BROWSE_LIMIT = 100;
 
 function cleanName(raw: string): string {
   const name = raw.trim();
@@ -46,13 +47,18 @@ export const listPublic = query({
   },
 });
 
+/** Display name reduced to a first name: browse cards never show full names or contact info. */
+function firstName(name: string | undefined): string {
+  return name?.trim().split(/\s+/)[0] || "A neighbor";
+}
+
 /**
- * Signed-in browse view: details + availability, still no owner identity.
- * `today` is supplied by the client (queries must not read the clock); it only affects display —
- * `loans.request` re-validates against the server clock.
+ * Signed-in browse view: details, availability and the owner's first name only.
+ * `category` narrows via the by_category index. `today` is supplied by the client (queries must
+ * not read the clock); it only affects display — `loans.request` re-validates on the server clock.
  */
 export const listForBorrowing = query({
-  args: { today: v.number() },
+  args: { today: v.number(), category: v.optional(category) },
   returns: v.array(
     v.object({
       _id: v.id("tools"),
@@ -60,6 +66,7 @@ export const listForBorrowing = query({
       category,
       condition,
       description: v.string(),
+      ownerFirstName: v.string(),
       isMine: v.boolean(),
       available: v.boolean(),
     }),
@@ -68,17 +75,30 @@ export const listForBorrowing = query({
     const user = await getCurrentUser(ctx);
     if (!user) return []; // signed out, or user row not synced yet
     const today = utcDay(args.today);
-    const tools = await ctx.db.query("tools").order("desc").take(100);
+    const selected = args.category;
+    const tools = await (selected
+      ? ctx.db.query("tools").withIndex("by_category", (q) => q.eq("category", selected))
+      : ctx.db.query("tools")
+    )
+      .order("desc")
+      .take(BROWSE_LIMIT);
     return await Promise.all(
-      tools.map(async (tool) => ({
-        _id: tool._id,
-        name: tool.name,
-        category: tool.category,
-        condition: tool.condition,
-        description: tool.description,
-        isMine: tool.ownerId === user._id,
-        available: await isToolAvailable(ctx, tool._id, today),
-      })),
+      tools.map(async (tool) => {
+        const [owner, available] = await Promise.all([
+          ctx.db.get(tool.ownerId),
+          isToolAvailable(ctx, tool._id, today),
+        ]);
+        return {
+          _id: tool._id,
+          name: tool.name,
+          category: tool.category,
+          condition: tool.condition,
+          description: tool.description,
+          ownerFirstName: firstName(owner?.name),
+          isMine: tool.ownerId === user._id,
+          available,
+        };
+      }),
     );
   },
 });

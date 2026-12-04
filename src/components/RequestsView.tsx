@@ -1,63 +1,52 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
-import { useState } from "react";
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
-import { formatDay } from "@/lib/dates";
+import { formatDay, formatRange } from "@/lib/dates";
+import { EmptyState, ListSkeleton, StatusBadge } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
 
 type Row = FunctionReturnType<typeof api.loans.myRequests>[number];
-type Tab = "mine" | "incoming";
 
-const STATUS_STYLE: Record<Row["status"], string> = {
-  pending: "bg-amber-50 text-amber-700",
-  approved: "bg-green-50 text-green-700",
-  declined: "bg-neutral-100 text-neutral-500",
-  returned: "bg-neutral-100 text-neutral-600",
-  cancelled: "bg-neutral-100 text-neutral-500",
-};
-
-export function RequestsView() {
-  const [tab, setTab] = useState<Tab>("mine");
-  const tabClass = (t: Tab) =>
-    `rounded-md px-3 py-1.5 text-sm ${
-      tab === t ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100"
-    }`;
-
-  return (
-    <div>
-      <div role="tablist" className="mb-4 flex gap-1">
-        <button role="tab" aria-selected={tab === "mine"} className={tabClass("mine")} onClick={() => setTab("mine")}>
-          My requests
-        </button>
-        <button
-          role="tab"
-          aria-selected={tab === "incoming"}
-          className={tabClass("incoming")}
-          onClick={() => setTab("incoming")}
-        >
-          Incoming requests
-        </button>
-      </div>
-      {tab === "mine" ? <MyRequests /> : <IncomingRequests />}
-    </div>
-  );
-}
-
-function MyRequests() {
+export function MyRequests() {
   const rows = useQuery(api.loans.myRequests);
   return (
-    <RequestList rows={rows} empty="You haven’t requested anything yet." partyLabel="Lender">
+    <RequestList
+      rows={rows}
+      partyLabel="Lender"
+      empty={
+        <EmptyState title="No requests yet">
+          <Link href="/app" className="underline hover:text-neutral-900">
+            Browse tools
+          </Link>{" "}
+          to borrow something.
+        </EmptyState>
+      }
+    >
       {(row) => <MyActions row={row} />}
     </RequestList>
   );
 }
 
-function IncomingRequests() {
+export function IncomingRequests() {
   const rows = useQuery(api.loans.incomingRequests);
   return (
-    <RequestList rows={rows} empty="No requests for your tools yet." partyLabel="Borrower">
+    <RequestList
+      rows={rows}
+      partyLabel="Borrower"
+      empty={
+        <EmptyState title="No incoming requests">
+          Requests for your{" "}
+          <Link href="/app/listings" className="underline hover:text-neutral-900">
+            listings
+          </Link>{" "}
+          will show up here.
+        </EmptyState>
+      }
+    >
       {(row) => <IncomingActions row={row} />}
     </RequestList>
   );
@@ -70,20 +59,12 @@ function RequestList({
   children,
 }: {
   rows: Row[] | undefined;
-  empty: string;
+  empty: ReactNode;
   partyLabel: string;
-  children: (row: Row) => React.ReactNode;
+  children: (row: Row) => ReactNode;
 }) {
-  if (rows === undefined) {
-    return <div className="h-24 animate-pulse rounded-lg bg-neutral-100" aria-busy="true" />;
-  }
-  if (rows.length === 0) {
-    return (
-      <p className="rounded-lg border border-dashed border-neutral-300 p-8 text-center text-neutral-500">
-        {empty}
-      </p>
-    );
-  }
+  if (rows === undefined) return <ListSkeleton />;
+  if (rows.length === 0) return empty;
   return (
     <ul className="space-y-3">
       {rows.map((row) => (
@@ -91,15 +72,13 @@ function RequestList({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate font-medium">{row.toolName}</p>
+              <p className="mt-1 text-sm text-neutral-700">{formatRange(row.startDate, row.endDate)}</p>
               <p className="mt-0.5 text-xs text-neutral-500">
-                {partyLabel}: {row.otherPartyName} · {formatDay(row.startDate)} –{" "}
-                {formatDay(row.endDate)}
+                {partyLabel}: {row.otherPartyName}
                 {row.returnedAt !== null && ` · returned ${formatDay(row.returnedAt)}`}
               </p>
             </div>
-            <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs capitalize ${STATUS_STYLE[row.status]}`}>
-              {row.status}
-            </span>
+            <StatusBadge status={row.status} />
           </div>
           {children(row)}
         </li>
@@ -133,11 +112,11 @@ function Actions({
 }: {
   busy: boolean;
   error: string | null;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <>
-      <fieldset disabled={busy} className="mt-3 flex gap-2">
+      <fieldset disabled={busy} className="mt-3 flex flex-wrap gap-2">
         {children}
       </fieldset>
       {error && (
@@ -149,7 +128,7 @@ function Actions({
   );
 }
 
-const btn = "rounded-md border px-2.5 py-1 text-xs disabled:opacity-50";
+const btn = "rounded-md border px-3 py-1.5 text-sm disabled:opacity-50";
 
 function MyActions({ row }: { row: Row }) {
   const cancel = useMutation(api.loans.cancel);

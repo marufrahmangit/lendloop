@@ -11,6 +11,7 @@ import {
   type Condition,
 } from "@/lib/categories";
 import { errorMessage } from "@/lib/errors";
+import { EmptyState, ListSkeleton } from "@/components/ui";
 
 type Tool = Doc<"tools">;
 type FormValues = { name: string; category: Category; condition: Condition; description: string };
@@ -171,14 +172,10 @@ function ToolList({
   editingId: Tool["_id"] | undefined;
   onEdit: (tool: Tool) => void;
 }) {
-  if (tools === undefined) {
-    return <div className="h-24 animate-pulse rounded-lg bg-neutral-100" aria-busy="true" />;
-  }
+  if (tools === undefined) return <ListSkeleton rows={2} />;
   if (tools.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-neutral-300 p-8 text-center text-neutral-500">
-        You haven’t listed any tools yet.
-      </p>
+      <EmptyState title="No listings yet">Use the form to list your first tool.</EmptyState>
     );
   }
   return (
@@ -221,8 +218,8 @@ function ToolRow({
     <li
       className={`rounded-lg border p-4 ${active ? "border-neutral-900" : "border-neutral-200"}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{tool.name}</p>
           <p className="mt-0.5 text-xs text-neutral-500">
             {CATEGORY_LABELS[tool.category]} · {CONDITION_LABELS[tool.condition]}

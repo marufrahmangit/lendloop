@@ -8,6 +8,8 @@ import type { LoanEventKind } from "./notify";
 import { loanStatus } from "./schema";
 
 const LIST_LIMIT = 100;
+/** Badge cap: the UI shows "99+" beyond this, so reads stay bounded. */
+const PENDING_BADGE_LIMIT = 100;
 
 async function notify(ctx: MutationCtx, loanId: Id<"loans">, event: LoanEventKind) {
   await ctx.scheduler.runAfter(0, internal.notify.loanEvent, { loanId, event });
@@ -152,5 +154,20 @@ export const incomingRequests = query({
       .order("desc")
       .take(LIST_LIMIT);
     return await Promise.all(loans.map((loan) => toRow(ctx, loan, loan.borrowerId)));
+  },
+});
+
+/** Pending requests awaiting the caller's decision (nav badge). Bounded; UI caps the display. */
+export const incomingPendingCount = query({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) return 0;
+    const pending = await ctx.db
+      .query("loans")
+      .withIndex("by_owner_and_status", (q) => q.eq("ownerId", user._id).eq("status", "pending"))
+      .take(PENDING_BADGE_LIMIT);
+    return pending.length;
   },
 });

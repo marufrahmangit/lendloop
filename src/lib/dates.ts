@@ -23,3 +23,16 @@ export function formatDay(ms: number): string {
     year: "numeric",
   });
 }
+
+const RANGE_FORMAT = new Intl.DateTimeFormat(undefined, {
+  timeZone: "UTC",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+/** Inclusive day range, e.g. "Dec 4 – 6, 2026 · 3 days". */
+export function formatRange(start: number, end: number): string {
+  const days = Math.round((end - start) / DAY_MS) + 1;
+  return `${RANGE_FORMAT.formatRange(start, end)} · ${days} ${days === 1 ? "day" : "days"}`;
+}
