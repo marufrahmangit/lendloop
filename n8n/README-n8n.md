@@ -10,7 +10,7 @@ Exports contain no secrets or credential IDs: the HMAC secret and Convex URL com
 
 ## Setup
 
-1. `cp n8n/.env.example n8n/.env` and fill `N8N_ENCRYPTION_KEY`, `LENDLOOP_WEBHOOK_SECRET`, `CONVEX_SITE_URL` (`https://<deployment>.convex.site`), `ADMIN_ALERT_EMAIL`.
+1. `cp n8n/.env.example n8n/.env` and fill `N8N_ENCRYPTION_KEY`, `LENDLOOP_WEBHOOK_SECRET`, `CONVEX_SITE_URL` (`https://<deployment>.convex.site`), `ADMIN_ALERT_EMAIL`. (Windows: `Copy-Item n8n/.env.example n8n/.env`; secret without openssl: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.)
 2. Same secret in Convex: `npx convex env set N8N_WEBHOOK_SECRET <LENDLOOP_WEBHOOK_SECRET>`.
 3. `docker compose --profile tunnel up -d`, then `docker compose logs cloudflared` for the `https://*.trycloudflare.com` URL.
 4. `npx convex env set N8N_WEBHOOK_URL https://<tunnel>/webhook/lendloop-loan-event`.

@@ -27,6 +27,8 @@ Workflow details: [n8n/README-n8n.md](n8n/README-n8n.md). Production notes: [PRO
 
 Prereqs: Node 20+, Docker, free Clerk / Convex / Mailtrap accounts.
 
+> **Windows (PowerShell):** use `Copy-Item` for `cp`; generate a secret without openssl via `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`; for `convex run` JSON args, escape inner quotes: `npx convex run users:setRole '{\"email\":\"you@example.com\",\"role\":\"admin\"}'`.
+
 1. **Install:** `npm install`
 2. **Clerk:** create an application. In **Configure → Integrations → Convex**, activate the integration (not a JWT template). Under **Sessions → Customize session token**, add claims `{"email": "{{user.primary_email_address}}", "name": "{{user.full_name}}"}`. Copy the publishable and secret keys and the Frontend API URL.
 3. **Convex:** `npx convex dev` (log in, create a project; it writes `NEXT_PUBLIC_CONVEX_URL` and `CONVEX_DEPLOYMENT` to `.env.local`). Leave it running.
@@ -76,8 +78,10 @@ Prereqs: Node 20+, Docker, free Clerk / Convex / Mailtrap accounts.
 
 ```bash
 npm test          # vitest + convex-test: authz, overlap, HMAC, idempotent write-back, overdue feed
-npx tsc --noEmit && npm run lint
+npm run typecheck && npm run lint   # typecheck runs `next typegen` first (route types like LayoutProps)
 ```
+
+Tests, lint and typecheck need no env. `next build` needs only `NEXT_PUBLIC_CONVEX_URL` (any Convex URL; Clerk keys are read at runtime).
 
 ## Roles & access control
 

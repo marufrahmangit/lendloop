@@ -153,7 +153,7 @@ export const loanEvent = internalAction({
       idempotencyKey: automationKey(eventId, "request_notified"),
     });
     if (alreadySent) {
-      console.log(`[notify] ${eventId} already delivered; skipping attempt ${attempt}`);
+      console.info(`[notify] ${eventId} already delivered; skipping attempt ${attempt}`);
       return null;
     }
 
