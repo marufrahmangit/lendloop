@@ -174,7 +174,9 @@ function RequestDialog({
   const [sent, setSent] = useState(false);
 
   useEffect(() => {
-    ref.current?.showModal();
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+    return () => d?.close();
   }, []);
 
   const maxEnd = start ? dayToInput(inputToDay(start) + (MAX_LOAN_DAYS - 1) * DAY_MS) : undefined;
@@ -199,7 +201,10 @@ function RequestDialog({
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      // StrictMode cleanup's close() queues a close event after the dialog is reopened; ignore it.
+      onClose={() => {
+        if (!ref.current?.open) onClose();
+      }}
       className="m-auto w-full max-w-sm rounded-lg p-0 backdrop:bg-black/30"
     >
       <form onSubmit={onSubmit} className="space-y-4 p-5">
