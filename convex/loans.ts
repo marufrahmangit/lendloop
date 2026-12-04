@@ -100,7 +100,7 @@ export const markReturned = mutation({
   },
 });
 
-/** Request rows expose the other party's display name only — never emails or user ids. */
+/** Request rows expose the other party's display name only - never emails or user ids. */
 const requestRow = v.object({
   _id: v.id("loans"),
   toolName: v.string(),

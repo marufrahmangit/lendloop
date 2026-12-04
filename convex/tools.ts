@@ -14,7 +14,7 @@ const BROWSE_LIMIT = 100;
 function cleanName(raw: string): string {
   const name = raw.trim();
   if (name.length < NAME_MIN || name.length > NAME_MAX) {
-    fail("INVALID", `Name must be ${NAME_MIN}–${NAME_MAX} characters.`);
+    fail("INVALID", `Name must be ${NAME_MIN}\u2013${NAME_MAX} characters.`);
   }
   return name;
 }
@@ -56,7 +56,7 @@ function firstName(name: string | undefined): string {
 /**
  * Signed-in browse view: details, availability and the owner's first name only.
  * `category` narrows via the by_category index. `today` is supplied by the client (queries must
- * not read the clock); it only affects display — `loans.request` re-validates on the server clock.
+ * not read the clock); it only affects display - `loans.request` re-validates on the server clock.
  */
 export const listForBorrowing = query({
   args: { today: v.number(), category: v.optional(category) },

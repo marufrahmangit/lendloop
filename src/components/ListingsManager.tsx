@@ -28,7 +28,7 @@ export function ListingsManager() {
   return (
     <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
       <section>
-        <h2 className="mb-3 font-medium">{editing ? `Edit “${editing.name}”` : "List a tool"}</h2>
+        <h2 className="mb-3 font-medium">{editing ? `Edit \u201C${editing.name}\u201D` : "List a tool"}</h2>
         <ToolForm
           key={editing?._id ?? "new"}
           tool={editing}
@@ -147,7 +147,7 @@ function ToolForm({ tool, onDone }: { tool: Tool | null; onDone: () => void }) {
           disabled={saving}
           className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-700 disabled:opacity-50"
         >
-          {saving ? "Saving…" : tool ? "Save changes" : "List tool"}
+          {saving ? "Saving\u2026" : tool ? "Save changes" : "List tool"}
         </button>
         {tool && (
           <button
@@ -201,7 +201,7 @@ function ToolRow({
   const [removing, setRemoving] = useState(false);
 
   async function onRemove() {
-    if (!window.confirm(`Remove “${tool.name}”? Pending requests for it will be cancelled.`)) {
+    if (!window.confirm(`Remove \u201C${tool.name}\u201D? Pending requests for it will be cancelled.`)) {
       return;
     }
     setError(null);
@@ -222,7 +222,7 @@ function ToolRow({
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{tool.name}</p>
           <p className="mt-0.5 text-xs text-neutral-500">
-            {CATEGORY_LABELS[tool.category]} · {CONDITION_LABELS[tool.condition]}
+            {CATEGORY_LABELS[tool.category]} &middot; {CONDITION_LABELS[tool.condition]}
           </p>
           {tool.description && (
             <p className="mt-2 text-sm break-words text-neutral-700">{tool.description}</p>
@@ -240,7 +240,7 @@ function ToolRow({
             disabled={removing}
             className="rounded-md border border-red-200 px-2.5 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"
           >
-            {removing ? "Removing…" : "Delete"}
+            {removing ? "Removing\u2026" : "Delete"}
           </button>
         </div>
       </div>

@@ -53,7 +53,7 @@ export function ToolBrowser() {
                 <AvailabilityBadge available={tool.available} />
               </div>
               <p className="mt-0.5 text-xs text-neutral-500">
-                {CATEGORY_LABELS[tool.category]} · {CONDITION_LABELS[tool.condition]} condition
+                {CATEGORY_LABELS[tool.category]} &middot; {CONDITION_LABELS[tool.condition]} condition
               </p>
               {tool.description && (
                 <p className="mt-2 text-sm break-words text-neutral-700">{tool.description}</p>
@@ -92,7 +92,7 @@ function RemoveButton({ toolId, name }: { toolId: Id<"tools">; name: string }) {
   const [error, setError] = useState<string | null>(null);
 
   async function onClick() {
-    if (!window.confirm(`Remove “${name}”? Pending requests will be cancelled.`)) return;
+    if (!window.confirm(`Remove \u201C${name}\u201D? Pending requests will be cancelled.`)) return;
     setError(null);
     setBusy(true);
     try {
@@ -110,7 +110,7 @@ function RemoveButton({ toolId, name }: { toolId: Id<"tools">; name: string }) {
         disabled={busy}
         className="rounded-md border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
       >
-        {busy ? "Removing…" : "Remove"}
+        {busy ? "Removing\u2026" : "Remove"}
       </button>
       {error && (
         <p role="alert" className="basis-full text-xs text-red-700">
@@ -203,7 +203,7 @@ function RequestDialog({
       className="m-auto w-full max-w-sm rounded-lg p-0 backdrop:bg-black/30"
     >
       <form onSubmit={onSubmit} className="space-y-4 p-5">
-        <h2 className="font-medium">Borrow “{tool.name}”</h2>
+        <h2 className="font-medium">Borrow &ldquo;{tool.name}&rdquo;</h2>
         {sent ? (
           <p className="text-sm text-neutral-700">
             Request sent. Track it under <Link href="/app/requests" className="underline">My requests</Link>.
@@ -258,7 +258,7 @@ function RequestDialog({
               disabled={saving}
               className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-700 disabled:opacity-50"
             >
-              {saving ? "Sending…" : "Send request"}
+              {saving ? "Sending\u2026" : "Send request"}
             </button>
           )}
         </div>

@@ -47,7 +47,7 @@ const payloadValidator = v.object({
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 /**
- * Builds the minimal payload n8n needs to send one email — no ids of other users,
+ * Builds the minimal payload n8n needs to send one email - no ids of other users,
  * no descriptions, no counterpart contact details. Null if the loan/recipient is gone.
  */
 export const loadPayload = internalQuery({

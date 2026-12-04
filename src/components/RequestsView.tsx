@@ -78,7 +78,7 @@ function RequestList({
                   {partyLabel}: {row.otherPartyName}
                 </span>
                 {partyLabel === "Lender" && row.otherPartyTrusted && <TrustedBadge />}
-                {row.returnedAt !== null && <span>· returned {formatDay(row.returnedAt)}</span>}
+                {row.returnedAt !== null && <span>&middot; returned {formatDay(row.returnedAt)}</span>}
               </p>
             </div>
             <StatusBadge status={row.status} />

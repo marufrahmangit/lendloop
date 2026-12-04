@@ -96,7 +96,7 @@ function AllLoans() {
                   <p className="truncate font-medium">{loan.toolName}</p>
                   <p className="mt-1 text-sm text-neutral-700">{formatRange(loan.startDate, loan.endDate)}</p>
                   <p className="mt-0.5 text-xs text-neutral-500">
-                    Lender: {loan.ownerName} · Borrower: {loan.borrowerName}
+                    Lender: {loan.ownerName} &middot; Borrower: {loan.borrowerName}
                   </p>
                 </div>
                 <StatusBadge status={loan.status} />
@@ -112,7 +112,7 @@ function AllLoans() {
           disabled={loadStatus === "LoadingMore"}
           className="mt-4 rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-50 disabled:opacity-50"
         >
-          {loadStatus === "LoadingMore" ? "Loading…" : "Load more"}
+          {loadStatus === "LoadingMore" ? "Loading\u2026" : "Load more"}
         </button>
       )}
     </>
@@ -171,7 +171,7 @@ function UserRow({
             {user.trustedLender && <TrustedBadge />}
           </p>
           <p className="mt-0.5 truncate text-xs text-neutral-500">
-            {user.email} · {count} {user.listingCount === 1 ? "listing" : "listings"}
+            {user.email} &middot; {count} {user.listingCount === 1 ? "listing" : "listings"}
           </p>
         </div>
         <button

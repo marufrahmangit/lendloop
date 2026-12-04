@@ -29,8 +29,8 @@ function parseWriteBack(raw: string): { eventId: string; loanId: string; kind: W
 }
 
 /**
- * n8n → Convex write-back: "this automation step completed for this event".
- * Same HMAC scheme/secret as Convex → n8n. Idempotent by eventId+kind, so n8n
+ * n8n -> Convex write-back: "this automation step completed for this event".
+ * Same HMAC scheme/secret as Convex -> n8n. Idempotent by eventId+kind, so n8n
  * retries are safe: 200 for both new and duplicate rows.
  */
 http.route({

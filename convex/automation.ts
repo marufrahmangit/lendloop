@@ -101,7 +101,7 @@ const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
  * Approved (= not yet returned) loans whose inclusive endDate is before `today`,
  * oldest first, minus those already reminded today. `today` (UTC midnight ms) comes
  * from the calling HTTP action so this query stays deterministic.
- * reminderKey = `${loanId}:reminder:${today}` → at most one reminder per loan per day.
+ * reminderKey = `${loanId}:reminder:${today}` -> at most one reminder per loan per day.
  */
 export const listOverdueForReminder = internalQuery({
   args: { today: v.number() },

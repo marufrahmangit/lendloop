@@ -82,12 +82,12 @@ const ACTIVITY_LABEL = {
   failed: "Automation failed",
 } as const;
 
-/** Muted one-liner, e.g. "Reminder sent 2 days ago · Owner notified 3 hours ago". */
+/** Muted one-liner, e.g. "Reminder sent 2 days ago - Owner notified 3 hours ago". */
 export function ActivityLine({ events }: { events: { kind: keyof typeof ACTIVITY_LABEL; createdAt: number }[] }) {
   if (events.length === 0) return null;
   return (
     <p className="mt-2 text-xs text-neutral-400">
-      {events.map((e) => `${ACTIVITY_LABEL[e.kind]} ${relativeTime(e.createdAt)}`).join(" · ")}
+      {events.map((e) => `${ACTIVITY_LABEL[e.kind]} ${relativeTime(e.createdAt)}`).join(" \u00B7 ")}
     </p>
   );
 }

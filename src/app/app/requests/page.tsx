@@ -4,7 +4,7 @@ import { PageTitle } from "@/components/ui";
 export default function MyRequestsPage() {
   return (
     <>
-      <PageTitle title="My requests" subtitle="Tools you’ve asked to borrow." />
+      <PageTitle title="My requests" subtitle="Tools you've asked to borrow." />
       <MyRequests />
     </>
   );
