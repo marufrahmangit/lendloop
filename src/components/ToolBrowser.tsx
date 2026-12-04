@@ -39,7 +39,7 @@ export function ToolBrowser() {
             category ? `No ${CATEGORY_LABELS[category].toLowerCase()} tools yet` : "No tools listed yet"
           }
         >
-          <Link href="/app/listings" className="underline hover:text-neutral-900">
+          <Link href="/app/listings" className="underline hover:text-neutral-900 dark:hover:text-neutral-100">
             List one of yours
           </Link>{" "}
           to get things started.
@@ -47,19 +47,19 @@ export function ToolBrowser() {
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {tools.map((tool) => (
-            <li key={tool._id} className="flex flex-col rounded-lg border border-neutral-200 p-4">
+            <li key={tool._id} className="flex flex-col rounded-lg border border-neutral-200 dark:border-neutral-800 p-4">
               <div className="flex items-start justify-between gap-2">
                 <p className="min-w-0 truncate font-medium">{tool.name}</p>
                 <AvailabilityBadge available={tool.available} />
               </div>
-              <p className="mt-0.5 text-xs text-neutral-500">
+              <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
                 {CATEGORY_LABELS[tool.category]} &middot; {CONDITION_LABELS[tool.condition]} condition
               </p>
               {tool.description && (
-                <p className="mt-2 text-sm break-words text-neutral-700">{tool.description}</p>
+                <p className="mt-2 text-sm break-words text-neutral-700 dark:text-neutral-300">{tool.description}</p>
               )}
               <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-                <span className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
+                <span className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
                   {tool.isMine ? "Your listing" : `Lent by ${tool.ownerFirstName}`}
                   {tool.ownerTrusted && <TrustedBadge />}
                 </span>
@@ -68,7 +68,7 @@ export function ToolBrowser() {
                     {isAdmin && <RemoveButton toolId={tool._id} name={tool.name} />}
                     <button
                       onClick={() => setTarget({ _id: tool._id, name: tool.name })}
-                      className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-700"
+                      className="rounded-md bg-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-700 dark:hover:bg-neutral-300"
                     >
                       Request
                     </button>
@@ -108,12 +108,12 @@ function RemoveButton({ toolId, name }: { toolId: Id<"tools">; name: string }) {
       <button
         onClick={onClick}
         disabled={busy}
-        className="rounded-md border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+        className="rounded-md border border-red-300 dark:border-red-800 px-3 py-1.5 text-sm text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950 disabled:opacity-50"
       >
         {busy ? "Removing\u2026" : "Remove"}
       </button>
       {error && (
-        <p role="alert" className="basis-full text-xs text-red-700">
+        <p role="alert" className="basis-full text-xs text-red-700 dark:text-red-400">
           {error}
         </p>
       )}
@@ -144,8 +144,8 @@ function CategoryChips({
             onClick={() => onChange(key)}
             className={`shrink-0 rounded-full border px-3 py-1 text-sm whitespace-nowrap ${
               active
-                ? "border-neutral-900 bg-neutral-900 text-white"
-                : "border-neutral-300 text-neutral-700 hover:bg-neutral-50"
+                ? "border-neutral-900 dark:border-neutral-100 bg-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 text-white"
+                : "border-neutral-300 dark:border-neutral-600 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800"
             }`}
           >
             {label}
@@ -194,7 +194,7 @@ function RequestDialog({
   }
 
   const inputClass =
-    "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none";
+    "w-full rounded-md border border-neutral-300 dark:border-neutral-600 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none";
 
   return (
     <dialog
@@ -205,13 +205,13 @@ function RequestDialog({
       <form onSubmit={onSubmit} className="space-y-4 p-5">
         <h2 className="font-medium">Borrow &ldquo;{tool.name}&rdquo;</h2>
         {sent ? (
-          <p className="text-sm text-neutral-700">
+          <p className="text-sm text-neutral-700 dark:text-neutral-300">
             Request sent. Track it under <Link href="/app/requests" className="underline">My requests</Link>.
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm">
-              <span className="mb-1 block text-neutral-600">From</span>
+              <span className="mb-1 block text-neutral-600 dark:text-neutral-300">From</span>
               <input
                 type="date"
                 className={inputClass}
@@ -225,7 +225,7 @@ function RequestDialog({
               />
             </label>
             <label className="block text-sm">
-              <span className="mb-1 block text-neutral-600">To</span>
+              <span className="mb-1 block text-neutral-600 dark:text-neutral-300">To</span>
               <input
                 type="date"
                 className={inputClass}
@@ -238,9 +238,9 @@ function RequestDialog({
             </label>
           </div>
         )}
-        {!sent && <p className="text-xs text-neutral-500">Up to {MAX_LOAN_DAYS} days. Dates are in UTC.</p>}
+        {!sent && <p className="text-xs text-neutral-500 dark:text-neutral-400">Up to {MAX_LOAN_DAYS} days. Dates are in UTC.</p>}
         {error && (
-          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p role="alert" className="rounded-md bg-red-50 dark:bg-red-950 px-3 py-2 text-sm text-red-700 dark:text-red-400">
             {error}
           </p>
         )}
@@ -248,7 +248,7 @@ function RequestDialog({
           <button
             type="button"
             onClick={() => ref.current?.close()}
-            className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-50"
+            className="rounded-md border border-neutral-300 dark:border-neutral-600 px-3 py-1.5 text-sm hover:bg-neutral-50 dark:hover:bg-neutral-800"
           >
             {sent ? "Close" : "Cancel"}
           </button>
@@ -256,7 +256,7 @@ function RequestDialog({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-700 disabled:opacity-50"
+              className="rounded-md bg-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-700 dark:hover:bg-neutral-300 disabled:opacity-50"
             >
               {saving ? "Sending\u2026" : "Send request"}
             </button>

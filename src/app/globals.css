@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+html {
+  color-scheme: light dark; /* native inputs/scrollbars follow the OS theme */
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;

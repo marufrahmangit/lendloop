@@ -19,7 +19,7 @@ type FormValues = { name: string; category: Category; condition: Condition; desc
 const EMPTY: FormValues = { name: "", category: "power_tools", condition: "good", description: "" };
 
 const inputClass =
-  "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none";
+  "w-full rounded-md border border-neutral-300 dark:border-neutral-600 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none";
 
 export function ListingsManager() {
   const tools = useQuery(api.tools.listMine);
@@ -82,9 +82,9 @@ function ToolForm({ tool, onDone }: { tool: Tool | null; onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-3 rounded-lg border border-neutral-200 p-4">
+    <form onSubmit={onSubmit} className="space-y-3 rounded-lg border border-neutral-200 dark:border-neutral-800 p-4">
       <label className="block text-sm">
-        <span className="mb-1 block text-neutral-600">Name</span>
+        <span className="mb-1 block text-neutral-600 dark:text-neutral-300">Name</span>
         <input
           className={inputClass}
           value={values.name}
@@ -96,7 +96,7 @@ function ToolForm({ tool, onDone }: { tool: Tool | null; onDone: () => void }) {
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-sm">
-          <span className="mb-1 block text-neutral-600">Category</span>
+          <span className="mb-1 block text-neutral-600 dark:text-neutral-300">Category</span>
           <select
             className={inputClass}
             value={values.category}
@@ -110,7 +110,7 @@ function ToolForm({ tool, onDone }: { tool: Tool | null; onDone: () => void }) {
           </select>
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block text-neutral-600">Condition</span>
+          <span className="mb-1 block text-neutral-600 dark:text-neutral-300">Condition</span>
           <select
             className={inputClass}
             value={values.condition}
@@ -125,9 +125,9 @@ function ToolForm({ tool, onDone }: { tool: Tool | null; onDone: () => void }) {
         </label>
       </div>
       <label className="block text-sm">
-        <span className="mb-1 flex justify-between text-neutral-600">
+        <span className="mb-1 flex justify-between text-neutral-600 dark:text-neutral-300">
           <span>Short description</span>
-          <span className="text-xs text-neutral-400">{values.description.length}/300</span>
+          <span className="text-xs text-neutral-400 dark:text-neutral-500">{values.description.length}/300</span>
         </span>
         <textarea
           className={`${inputClass} h-24 resize-none`}
@@ -137,7 +137,7 @@ function ToolForm({ tool, onDone }: { tool: Tool | null; onDone: () => void }) {
         />
       </label>
       {error && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="rounded-md bg-red-50 dark:bg-red-950 px-3 py-2 text-sm text-red-700 dark:text-red-400">
           {error}
         </p>
       )}
@@ -145,7 +145,7 @@ function ToolForm({ tool, onDone }: { tool: Tool | null; onDone: () => void }) {
         <button
           type="submit"
           disabled={saving}
-          className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-700 disabled:opacity-50"
+          className="rounded-md bg-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-700 dark:hover:bg-neutral-300 disabled:opacity-50"
         >
           {saving ? "Saving\u2026" : tool ? "Save changes" : "List tool"}
         </button>
@@ -153,7 +153,7 @@ function ToolForm({ tool, onDone }: { tool: Tool | null; onDone: () => void }) {
           <button
             type="button"
             onClick={onDone}
-            className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-50"
+            className="rounded-md border border-neutral-300 dark:border-neutral-600 px-3 py-1.5 text-sm hover:bg-neutral-50 dark:hover:bg-neutral-800"
           >
             Cancel
           </button>
@@ -216,36 +216,36 @@ function ToolRow({
 
   return (
     <li
-      className={`rounded-lg border p-4 ${active ? "border-neutral-900" : "border-neutral-200"}`}
+      className={`rounded-lg border p-4 ${active ? "border-neutral-900 dark:border-neutral-100" : "border-neutral-200 dark:border-neutral-800"}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{tool.name}</p>
-          <p className="mt-0.5 text-xs text-neutral-500">
+          <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
             {CATEGORY_LABELS[tool.category]} &middot; {CONDITION_LABELS[tool.condition]}
           </p>
           {tool.description && (
-            <p className="mt-2 text-sm break-words text-neutral-700">{tool.description}</p>
+            <p className="mt-2 text-sm break-words text-neutral-700 dark:text-neutral-300">{tool.description}</p>
           )}
         </div>
         <div className="flex shrink-0 gap-2">
           <button
             onClick={() => onEdit(tool)}
-            className="rounded-md border border-neutral-300 px-2.5 py-1 text-xs hover:bg-neutral-50"
+            className="rounded-md border border-neutral-300 dark:border-neutral-600 px-2.5 py-1 text-xs hover:bg-neutral-50 dark:hover:bg-neutral-800"
           >
             Edit
           </button>
           <button
             onClick={onRemove}
             disabled={removing}
-            className="rounded-md border border-red-200 px-2.5 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"
+            className="rounded-md border border-red-200 dark:border-red-900 px-2.5 py-1 text-xs text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950 disabled:opacity-50"
           >
             {removing ? "Removing\u2026" : "Delete"}
           </button>
         </div>
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
           {error}
         </p>
       )}

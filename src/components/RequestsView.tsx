@@ -19,7 +19,7 @@ export function MyRequests() {
       partyLabel="Lender"
       empty={
         <EmptyState title="No requests yet">
-          <Link href="/app" className="underline hover:text-neutral-900">
+          <Link href="/app" className="underline hover:text-neutral-900 dark:hover:text-neutral-100">
             Browse tools
           </Link>{" "}
           to borrow something.
@@ -40,7 +40,7 @@ export function IncomingRequests() {
       empty={
         <EmptyState title="No incoming requests">
           Requests for your{" "}
-          <Link href="/app/listings" className="underline hover:text-neutral-900">
+          <Link href="/app/listings" className="underline hover:text-neutral-900 dark:hover:text-neutral-100">
             listings
           </Link>{" "}
           will show up here.
@@ -68,12 +68,12 @@ function RequestList({
   return (
     <ul className="space-y-3">
       {rows.map((row) => (
-        <li key={row._id} className="rounded-lg border border-neutral-200 p-4">
+        <li key={row._id} className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate font-medium">{row.toolName}</p>
-              <p className="mt-1 text-sm text-neutral-700">{formatRange(row.startDate, row.endDate)}</p>
-              <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
+              <p className="mt-1 text-sm text-neutral-700 dark:text-neutral-300">{formatRange(row.startDate, row.endDate)}</p>
+              <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
                 <span>
                   {partyLabel}: {row.otherPartyName}
                 </span>
@@ -124,7 +124,7 @@ function Actions({
         {children}
       </fieldset>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
           {error}
         </p>
       )}
@@ -141,7 +141,7 @@ function MyActions({ row }: { row: Row }) {
   return (
     <Actions busy={busy} error={error}>
       <button
-        className={`${btn} border-neutral-300 hover:bg-neutral-50`}
+        className={`${btn} border-neutral-300 dark:border-neutral-600 hover:bg-neutral-50 dark:hover:bg-neutral-800`}
         onClick={() => run(() => cancel({ loanId: row._id }))}
       >
         Cancel request
@@ -159,13 +159,13 @@ function IncomingActions({ row }: { row: Row }) {
     return (
       <Actions busy={busy} error={error}>
         <button
-          className={`${btn} border-neutral-900 bg-neutral-900 text-white hover:bg-neutral-700`}
+          className={`${btn} border-neutral-900 dark:border-neutral-100 bg-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 text-white hover:bg-neutral-700 dark:hover:bg-neutral-300`}
           onClick={() => run(() => decide({ loanId: row._id, decision: "approve" }))}
         >
           Approve
         </button>
         <button
-          className={`${btn} border-neutral-300 hover:bg-neutral-50`}
+          className={`${btn} border-neutral-300 dark:border-neutral-600 hover:bg-neutral-50 dark:hover:bg-neutral-800`}
           onClick={() => run(() => decide({ loanId: row._id, decision: "decline" }))}
         >
           Decline
@@ -177,7 +177,7 @@ function IncomingActions({ row }: { row: Row }) {
     return (
       <Actions busy={busy} error={error}>
         <button
-          className={`${btn} border-neutral-300 hover:bg-neutral-50`}
+          className={`${btn} border-neutral-300 dark:border-neutral-600 hover:bg-neutral-50 dark:hover:bg-neutral-800`}
           onClick={() => run(() => markReturned({ loanId: row._id }))}
         >
           Mark returned

@@ -33,6 +33,7 @@ const RANGE_FORMAT = new Intl.DateTimeFormat(undefined, {
 
 /** Inclusive day range, e.g. "Dec 4 - 6, 2026 - 3 days". */
 export function formatRange(start: number, end: number): string {
+  if (end < start) return formatDay(start); // bad data: never show negative days
   const days = Math.round((end - start) / DAY_MS) + 1;
   return `${RANGE_FORMAT.formatRange(start, end)} \u00B7 ${days} ${days === 1 ? "day" : "days"}`;
 }
