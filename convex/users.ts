@@ -11,8 +11,9 @@ export const store = mutation({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) fail("UNAUTHENTICATED", "Sign in required.");
 
+    // Requires `email`/`name` claims in the Clerk session token (see README setup).
     const email = identity.email ?? "";
-    const name = identity.name ?? (email || "Anonymous");
+    const name = identity.name?.trim() || email.split("@")[0] || "Anonymous";
 
     const existing = await ctx.db
       .query("users")
