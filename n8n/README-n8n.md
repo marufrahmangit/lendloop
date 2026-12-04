@@ -3,6 +3,7 @@
 | File | Trigger | Does |
 |---|---|---|
 | `workflows/request-notification.json` | `POST /webhook/lendloop-loan-event` (from Convex `notify.loanEvent`) | verify HMAC → email the relevant user → signed write-back to Convex `POST /n8n/automation-event` |
+| `workflows/overdue-reminders.json` | Daily 09:00 (`GENERIC_TIMEZONE`, UTC by default) + manual | signed `GET /n8n/overdue-loans` → email each borrower → signed write-back `reminder_sent` |
 
 Exports contain no secrets or credential IDs: the HMAC secret and Convex URL come from `$env`, SMTP from an n8n credential matched by name.
 
@@ -13,10 +14,10 @@ Exports contain no secrets or credential IDs: the HMAC secret and Convex URL com
 3. `docker compose --profile tunnel up -d`, then `docker compose logs cloudflared` for the `https://*.trycloudflare.com` URL.
 4. `npx convex env set N8N_WEBHOOK_URL https://<tunnel>/webhook/lendloop-loan-event`.
 5. Open http://localhost:5678 → **Credentials → New → SMTP**, name it exactly **`Mailtrap SMTP`** (Mailtrap sandbox host/port/user/pass).
-6. **Workflows → Import from file** → `n8n/workflows/request-notification.json`. If *Send Email* shows a credential warning, pick `Mailtrap SMTP` there.
-7. Toggle **Active** (production webhook URL `/webhook/…`; `/webhook-test/…` only works while "Listen for test event" is on).
+6. **Workflows → Import from file** → each file in `n8n/workflows/`. If *Send Email* shows a credential warning, pick `Mailtrap SMTP` there.
+7. Toggle **Active** on both (production webhook URL `/webhook/…`; `/webhook-test/…` only works while "Listen for test event" is on).
 
-## Behaviour
+## Behaviour — request notification
 
 | Case | Response | Effect |
 |---|---|---|
@@ -26,3 +27,12 @@ Exports contain no secrets or credential IDs: the HMAC secret and Convex URL com
 | Email sent, write-back fails (3 tries) | 200 + execution errors | no Convex retry (avoids duplicate email); failure visible in n8n executions / error workflow |
 
 Convex checks for an existing `request_notified` row before every attempt, so an email whose HTTP response was lost is not sent twice.
+
+## Behaviour — overdue reminders
+
+- GET is signed over `${timestamp}.GET /n8n/overdue-loans` (no body); same headers, secret and 300 s window.
+- Convex returns approved loans with `endDate` before today (UTC), max 100, minimal fields, and omits loans already reminded today (`reminderKey = <loanId>:reminder:<YYYY-MM-DD>`). So a re-run the same day (manual or after a crash) only emails loans that weren't confirmed yet: at most one reminder per loan per day.
+- Fetch fails after 3 tries → execution fails, nothing sent.
+- Per loan: Build Email / Send Email (3×) / write-back (3×) failures go to the error output. Other loans carry on; once every success path has finished, **Report Failures** throws and lists the failed `reminderKey`s, so the run is marked failed.
+- Email sent but write-back failed → that loan shows up again on the next run that day (possible duplicate email, never a lost reminder).
+- Test now: open the workflow → **Execute workflow** (Manual trigger).

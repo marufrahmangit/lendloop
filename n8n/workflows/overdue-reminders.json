@@ -1,0 +1,345 @@
+{
+  "name": "LendLoop – Overdue reminders",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "b2000000-0000-4000-8000-000000000001",
+      "name": "Daily 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b2000000-0000-4000-8000-000000000002",
+      "name": "Run Manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Signs the GET: hex(HMAC-SHA256(secret, `${ts}.GET /n8n/overdue-loans`)).\nconst crypto = require('crypto');\nconst secret = $env.LENDLOOP_WEBHOOK_SECRET;\nif (!secret) throw new Error('LENDLOOP_WEBHOOK_SECRET is not set in the n8n environment');\nif (!$env.CONVEX_SITE_URL) throw new Error('CONVEX_SITE_URL is not set in the n8n environment');\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst signature = crypto.createHmac('sha256', secret).update(`${timestamp}.GET /n8n/overdue-loans`, 'utf8').digest('hex');\nreturn [{ json: { timestamp, signature } }];"
+      },
+      "id": "b2000000-0000-4000-8000-000000000003",
+      "name": "Sign Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.CONVEX_SITE_URL }}/n8n/overdue-loans",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-LendLoop-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-LendLoop-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b2000000-0000-4000-8000-000000000004",
+      "name": "Fetch Overdue Loans",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per overdue loan; drops malformed rows loudly instead of emailing garbage.\nconst loans = $input.first().json.loans;\nif (!Array.isArray(loans)) throw new Error('Unexpected response from Convex: missing loans[]');\nconst fields = ['loanId', 'toolName', 'borrowerName', 'borrowerEmail', 'endDate', 'reminderKey'];\nconst ok = loans.filter((l) => l && fields.every((f) => typeof l[f] === 'string' && l[f].length > 0) && typeof l.daysOverdue === 'number');\nif (ok.length !== loans.length) throw new Error((loans.length - ok.length) + ' malformed overdue row(s)');\nreturn ok.map((l) => ({ json: l }));"
+      },
+      "id": "b2000000-0000-4000-8000-000000000005",
+      "name": "Split Overdue Loans",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Plain-text reminder; CR/LF stripped from user-supplied text (no header injection).\nconst l = $json;\nif (!/^[^\\s@]+@[^\\s@]+$/.test(l.borrowerEmail)) throw new Error('invalid borrowerEmail for ' + l.reminderKey);\nconst clean = (s) => String(s).replace(/[\\r\\n]+/g, ' ').trim().slice(0, 120);\nconst tool = clean(l.toolName);\nconst days = l.daysOverdue === 1 ? '1 day' : l.daysOverdue + ' days';\nreturn { json: {\n  loanId: l.loanId,\n  reminderKey: l.reminderKey,\n  to: l.borrowerEmail,\n  subject: 'LendLoop: please return ' + tool,\n  text: 'Hi ' + clean(l.borrowerName) + ',\\n\\nYour loan of \"' + tool + '\" was due back on ' + l.endDate + ' (' + days + ' ago). Please return it to the lender and ask them to mark it returned in LendLoop.\\n\\n- LendLoop',\n} };"
+      },
+      "id": "b2000000-0000-4000-8000-000000000006",
+      "name": "Build Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        300
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "LendLoop <noreply@lendloop.test>",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b2000000-0000-4000-8000-000000000007",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        300
+      ],
+      "credentials": {
+        "smtp": {
+          "name": "Mailtrap SMTP"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Per item: signed write-back {eventId: reminderKey, loanId, kind}. Convex dedupes by key.\nconst crypto = require('crypto');\nconst src = $('Build Email').item.json;\nconst body = JSON.stringify({ eventId: src.reminderKey, loanId: src.loanId, kind: 'reminder_sent' });\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst signature = crypto.createHmac('sha256', $env.LENDLOOP_WEBHOOK_SECRET).update(`${timestamp}.${body}`, 'utf8').digest('hex');\nreturn { json: { body, timestamp, signature, reminderKey: src.reminderKey } };"
+      },
+      "id": "b2000000-0000-4000-8000-000000000008",
+      "name": "Sign Write-back",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CONVEX_SITE_URL }}/n8n/automation-event",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-LendLoop-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-LendLoop-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "b2000000-0000-4000-8000-000000000009",
+      "name": "Write-back to Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {},
+      "id": "b2000000-0000-4000-8000-000000000010",
+      "name": "Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Runs only if some item failed (email or write-back). Fails the execution so it's\n// visible in n8n (and triggers the error workflow); other items were already processed.\nconst lines = $input.all().map((it, i) => {\n  let key = it.json.reminderKey;\n  if (!key) { try { key = $('Build Email').itemMatching(i).json.reminderKey; } catch {} }\n  const err = it.json.error;\n  const msg = typeof err === 'string' ? err : (err && err.message) || 'unknown error';\n  return (key || 'item ' + i) + ': ' + msg;\n});\nthrow new Error(lines.length + ' overdue reminder step(s) failed — ' + lines.join('; '));"
+      },
+      "id": "b2000000-0000-4000-8000-000000000011",
+      "name": "Report Failures",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        500
+      ]
+    }
+  ],
+  "connections": {
+    "Daily 09:00": {
+      "main": [
+        [
+          {
+            "node": "Sign Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Manually": {
+      "main": [
+        [
+          {
+            "node": "Sign Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign Request": {
+      "main": [
+        [
+          {
+            "node": "Fetch Overdue Loans",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Overdue Loans": {
+      "main": [
+        [
+          {
+            "node": "Split Overdue Loans",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Overdue Loans": {
+      "main": [
+        [
+          {
+            "node": "Build Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Email": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Failures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email": {
+      "main": [
+        [
+          {
+            "node": "Sign Write-back",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Failures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign Write-back": {
+      "main": [
+        [
+          {
+            "node": "Write-back to Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write-back to Convex": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Failures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "pinData": {},
+  "tags": []
+}

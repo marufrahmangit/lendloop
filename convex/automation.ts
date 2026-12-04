@@ -2,6 +2,7 @@ import { v, type Infer } from "convex/values";
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { automationKind } from "./schema";
+import { DAY_MS } from "./lib/loans";
 
 const MAX_DETAIL = 300;
 
@@ -78,5 +79,63 @@ export const recordWriteBack = internalMutation({
       detail,
     });
     return inserted ? "recorded" : "duplicate";
+  },
+});
+
+const OVERDUE_LIMIT = 100;
+const OVERDUE_SCAN_LIMIT = 1_000;
+
+const overdueLoan = v.object({
+  loanId: v.id("loans"),
+  toolName: v.string(),
+  borrowerName: v.string(),
+  borrowerEmail: v.string(),
+  endDate: v.string(), // YYYY-MM-DD (UTC)
+  daysOverdue: v.number(),
+  reminderKey: v.string(),
+});
+
+const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/**
+ * Approved (= not yet returned) loans whose inclusive endDate is before `today`,
+ * oldest first, minus those already reminded today. `today` (UTC midnight ms) comes
+ * from the calling HTTP action so this query stays deterministic.
+ * reminderKey = `${loanId}:reminder:${today}` → at most one reminder per loan per day.
+ */
+export const listOverdueForReminder = internalQuery({
+  args: { today: v.number() },
+  returns: v.array(overdueLoan),
+  handler: async (ctx, { today }) => {
+    const day = isoDay(today);
+    const result: Infer<typeof overdueLoan>[] = [];
+    let scanned = 0;
+    const loans = ctx.db
+      .query("loans")
+      .withIndex("by_status_endDate", (q) => q.eq("status", "approved").lt("endDate", today));
+    for await (const loan of loans) {
+      if (result.length >= OVERDUE_LIMIT || ++scanned > OVERDUE_SCAN_LIMIT) break;
+      const reminderKey = `${loan._id}:reminder:${day}`;
+      const done = await ctx.db
+        .query("automationEvents")
+        .withIndex("by_key", (q) => q.eq("idempotencyKey", automationKey(reminderKey, "reminder_sent")))
+        .first();
+      if (done) continue;
+      const [borrower, tool] = await Promise.all([
+        ctx.db.get("users", loan.borrowerId),
+        ctx.db.get("tools", loan.toolId),
+      ]);
+      if (!borrower) continue;
+      result.push({
+        loanId: loan._id,
+        toolName: tool?.name ?? "a borrowed tool",
+        borrowerName: borrower.name,
+        borrowerEmail: borrower.email,
+        endDate: isoDay(loan.endDate),
+        daysOverdue: Math.round((today - loan.endDate) / DAY_MS),
+        reminderKey,
+      });
+    }
+    return result;
   },
 });

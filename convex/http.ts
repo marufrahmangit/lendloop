@@ -2,6 +2,7 @@ import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER, verify } from "./lib/hmac";
+import { utcDay } from "./lib/loans";
 
 const http = httpRouter();
 
@@ -53,6 +54,37 @@ http.route({
     const result = await ctx.runMutation(internal.automation.recordWriteBack, body);
     if (result === "unknown_loan") return json(400, { error: "unknown loan" });
     return json(200, { status: result });
+  }),
+});
+
+const OVERDUE_PATH = "/n8n/overdue-loans";
+
+/**
+ * n8n daily reminder feed. GET has no body, so the signed message is
+ * `${timestamp}.GET /n8n/overdue-loans` (binds the signature to this route).
+ * Returns only what the reminder email needs; already-reminded-today loans excluded.
+ */
+http.route({
+  path: OVERDUE_PATH,
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    const secret = process.env.N8N_WEBHOOK_SECRET;
+    if (!secret) {
+      console.error("[overdue] N8N_WEBHOOK_SECRET not configured");
+      return json(500, { error: "not configured" });
+    }
+    const ok = await verify(
+      secret,
+      req.headers.get(TIMESTAMP_HEADER),
+      `GET ${OVERDUE_PATH}`,
+      req.headers.get(SIGNATURE_HEADER),
+    );
+    if (!ok) return json(401, { error: "invalid signature" });
+
+    const loans = await ctx.runQuery(internal.automation.listOverdueForReminder, {
+      today: utcDay(Date.now()),
+    });
+    return json(200, { loans });
   }),
 });
 
